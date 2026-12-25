@@ -174,7 +174,6 @@ button.grande, .botao.grande { height:56px; padding:0 32px; font-size:16px; }
 .premio span { font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.14em; color:var(--muted); margin-bottom:8px; }
 .destaque > .chamada, .destaque > .mensagem { width:100%; }
 .chamada { display:grid; gap:8px; }
-.restantes { font-size:14px; font-weight:600; }
 .chances { color:var(--muted); font-size:14px; max-width:34ch; margin:0 auto; }
 .chances strong { color:var(--ink); font-weight:600; }
 .detalhes { display:grid; gap:0; justify-items:center; }

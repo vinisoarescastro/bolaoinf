@@ -1,18 +1,14 @@
 import Link from "next/link";
-import { aceitaPagamento, bolao, disponiveis, precosDe, totais } from "@/lib/bolao";
+import { aceitaPagamento, bolao, disponiveis, precosDe } from "@/lib/bolao";
 import { brl, quando } from "@/lib/formato";
 import { exibir, lerInfo } from "@/lib/info";
 import { MAX_COTAS, planejar, vezesMaisChances } from "@/lib/regras";
 import Contagem from "./Contagem";
 
-// Poucas vendas desanimam: as cotas restantes só aparecem depois desta quantidade de cotas pagas.
-const MOSTRAR_RESTANTES_A_PARTIR_DE = 30;
-
 export default function Inicio() {
   const b = bolao();
   const aberto = aceitaPagamento(b);
   const livres = disponiveis();
-  const vendidas = totais().cotas;
   const info = lerInfo();
   const premio = exibir(info, "PREMIO_ESTIMADO");
   // Referente ao bolão completo, por isso o texto diz "até".
@@ -42,7 +38,6 @@ export default function Inicio() {
           <div className="chamada">
             <Link href="/comprar" className="botao cta contorno bloco">Quero minha cota · {brl(precosDe(b).total)}</Link>
             <p className="ajuda">Pagamento por Pix · Recibo da lotérica no seu nome</p>
-            {vendidas >= MOSTRAR_RESTANTES_A_PARTIR_DE && <p className="restantes">{livres === 1 ? "Resta só 1 cota" : `Restam ${livres} cotas`}</p>}
           </div>
         ) : aberto ? (
           <p className="mensagem alerta">Todas as cotas estão reservadas.</p>

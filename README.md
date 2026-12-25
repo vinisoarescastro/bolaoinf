@@ -2,6 +2,14 @@
 
 Aplicação para um bolão fechado da Mega da Virada: a pessoa escolhe as cotas, paga por Pix (Mercado Pago), acompanha a participação e vê a foto dos seus recibos. O organizador configura, fecha o bolão, registra os jogos e controla devoluções e entregas.
 
+## Situação
+
+**A aplicação está em produção**, em uma VPS. Toda mudança publicada afeta um site em uso:
+
+- Faça um [backup](#backup-e-restauração) antes de [atualizar](#atualizar-a-aplicação).
+- Não rode `docker compose down -v` na VPS: isso apaga o banco e os arquivos enviados.
+- Não troque o `APP_SEGREDO` e não use `MODO_TESTE=1`.
+
 ## Sumário
 
 - [Tecnologias](#tecnologias)
@@ -201,7 +209,7 @@ Acesso em `/admin`, com o CPF do administrador e o código do autenticador.
 - Cada cota paga uma taxa sobre o valor (configurável; padrão de 10%).
 - Cota e taxas ficam travadas depois do primeiro Pix gerado.
 - Cota mínima de R$ 9,00. Detalhes em [como alterar a cota](docs/como-alterar-a-cota.md).
-- A página inicial mostra as cotas restantes só a partir de 30 cotas pagas.
+- A página inicial não mostra quantas cotas restam.
 - O regulamento vem de [docs/regulamento.md](docs/regulamento.md). Ele não deve mudar depois da primeira cota paga, salvo as exceções que ele mesmo prevê.
 
 ## Backup e restauração
