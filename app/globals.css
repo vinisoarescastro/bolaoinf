@@ -82,7 +82,7 @@ main { flex:1; padding-top:32px; padding-bottom:16px; }
 .rodape a:hover { color:var(--ink); }
 .inicial .rodape { text-align:center; }
 .inicial .rodape nav { justify-content:center; }
-.inicial main { padding-top:56px; }
+.inicial main { padding-top:24px; }
 
 /* Estrutura de página */
 .cabecalho { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:16px 24px; margin-bottom:24px; }
@@ -161,6 +161,7 @@ button.grande, .botao.grande { height:56px; padding:0 32px; font-size:16px; }
 /* Página inicial: coluna centralizada */
 .inicio { width:100%; max-width:576px; margin:0 auto; }
 .destaque { display:grid; gap:20px; justify-items:center; text-align:center; margin-bottom:16px; }
+.logo { display:block; width:220px; max-width:70vw; height:auto; }
 .destaque h1 { font-size:28px; line-height:1.2; text-wrap:balance; }
 .instituto { margin-bottom:10px; color:var(--muted); font-size:15px; }
 .contagem { display:grid; gap:8px; justify-items:center; }

@@ -28,6 +28,10 @@ export default function Inicio() {
   return (
     <div className="inicio pilha">
       <section className="destaque">
+        <picture>
+          <source srcSet="/logo-mega-virada-inf-escuro.png" media="(prefers-color-scheme: dark)" />
+          <img className="logo" src="/logo-mega-virada-inf.png" width={248} height={73} alt="Mega da Virada e Instituto de Informática" />
+        </picture>
         <div>
           <p className="instituto">{b.titulo} · INF/UFG</p>
           <h1>{aberto ? "E se o INF ganhar e você ficar de fora?" : "E se o INF ficar milionário?"}</h1>
