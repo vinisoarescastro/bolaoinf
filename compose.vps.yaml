@@ -1,0 +1,18 @@
+# Publicação em VPS que já tem um Caddy nas portas 80 e 443: nenhuma porta é aberta no servidor,
+# o Caddy existente alcança o bolão pela rede dele. Uso: docker compose -f compose.vps.yaml up -d --build
+name: bolao-inf
+services:
+  bolao-inf:
+    build: .
+    container_name: bolao-inf-app
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - dados:/dados
+    networks: [borda]
+volumes:
+  dados:
+networks:
+  borda:
+    external: true
+    name: mandatus_default
