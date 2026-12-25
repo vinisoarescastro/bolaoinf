@@ -17,6 +17,14 @@ export type Pedido = {
 };
 
 const VALIDADE_PIX = 31 * 60_000; // o Mercado Pago exige ao menos 30 minutos
+/** Cotas reservadas e ainda não pagas por um mesmo endereço, para ninguém travar a venda sem pagar. */
+export const MAX_RESERVA_POR_IP = 30;
+
+/** Pix do participante que ainda está dentro da validade. */
+export const pixPendente = (usuarioId: number) => um<{ codigo: string }>(
+  "SELECT codigo FROM pedidos WHERE usuario_id = ? AND status IN ('criando','pendente') AND expira_em > ?",
+  usuarioId, Date.now(),
+)?.codigo;
 
 export const bolao = () => um<Bolao>("SELECT * FROM bolao WHERE id = 1")!;
 export const precosDe = (b: Bolao) => precos(b.cota, b.adm_bps, b.pix_bps);
@@ -50,12 +58,18 @@ export async function criarPedido(usuarioId: number, qtd: number, regulamentoHas
     const b = bolao();
     if (!aceitaPagamento(b)) throw new Error("As participações estão encerradas.");
     if (!Number.isInteger(qtd) || qtd < 1) throw new Error("Quantidade de cotas inválida.");
+    if (pixPendente(usuarioId)) throw new Error("Você já tem um Pix aguardando pagamento. Pague-o ou espere ele vencer.");
     const usadas = um<{ n: number }>(
       "SELECT COALESCE(SUM(qtd),0) n FROM pedidos WHERE usuario_id = ? AND (status = 'pago' OR (status IN ('criando','pendente') AND expira_em > ?))",
       usuarioId, agora,
     )!.n;
     if (usadas + qtd > b.limite_cotas)
       throw new Error(`O limite é de ${b.limite_cotas} cotas por pessoa. Você já tem ${usadas} (pagas ou aguardando pagamento).`);
+    const reservadasNoIp = um<{ n: number }>(
+      "SELECT COALESCE(SUM(qtd),0) n FROM pedidos WHERE ip = ? AND status IN ('criando','pendente') AND expira_em > ?", ip, agora,
+    )!.n;
+    if (reservadasNoIp + qtd > MAX_RESERVA_POR_IP)
+      throw new Error("Há muitas cotas aguardando pagamento nesta rede. Tente novamente em alguns minutos.");
     const livres = disponiveis();
     if (qtd > livres)
       throw new Error(livres ? `Restam só ${livres} cota(s).` : `As ${MAX_COTAS} cotas já foram reservadas.`);

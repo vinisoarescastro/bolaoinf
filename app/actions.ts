@@ -3,7 +3,7 @@ import { unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
 import { redirect } from "next/navigation";
-import { bolao, criarPedido, fecharBolao, reabrirBolao, simularPagamento, conciliar } from "@/lib/bolao";
+import { bolao, criarPedido, fecharBolao, reabrirBolao, simularPagamento, conciliar, pixPendente } from "@/lib/bolao";
 import { auditar, PASTA_DADOS, rodar, transacao, um } from "@/lib/db";
 import { COTA_MINIMA, lerApostas, MAX_COTAS } from "@/lib/regras";
 import { regulamento } from "@/lib/regulamento";
@@ -16,15 +16,18 @@ const texto = (f: FormData, n: string) => String(f.get(n) ?? "").trim();
 const inteiro = (f: FormData, n: string) => Number(texto(f, n));
 const centavos = (f: FormData, n: string) => Math.round(Number(texto(f, n).replace(/\./g, "").replace(",", ".")) * 100);
 
+/** Mensagem assinada: a página só mostra textos que o próprio site gerou. */
+const recado = (tipo: "ok" | "erro", msg: string) => `${tipo}=${encodeURIComponent(msg)}&selo=${hmac(msg, `recado:${tipo}`)}`;
+
 /** Executa e volta para a página com a mensagem de erro ou de sucesso. */
 async function executar(voltar: string, fn: () => unknown, ok = "Feito.") {
   const junta = voltar.includes("?") ? "&" : "?";
-  let destino = `${voltar}${junta}ok=${encodeURIComponent(ok)}`;
+  let destino = `${voltar}${junta}${recado("ok", ok)}`;
   try {
     const r = await fn();
     if (typeof r === "string") destino = r;
   } catch (e) {
-    destino = `${voltar}${junta}erro=${encodeURIComponent((e as Error).message)}`;
+    destino = `${voltar}${junta}${recado("erro", (e as Error).message)}`;
   }
   redirect(destino);
 }
@@ -34,7 +37,7 @@ async function executar(voltar: string, fn: () => unknown, ok = "Feito.") {
 /** Valida os dados, cria o cadastro e já conecta a pessoa. */
 async function criarCadastro(f: FormData): Promise<number> {
   const chaveIp = `cadastro:${await ip()}`;
-  if (bloqueado(chaveIp, 15)) throw new Error("Muitas tentativas. Aguarde 15 minutos.");
+  if (bloqueado(chaveIp, 10)) throw new Error("Muitas tentativas. Aguarde 15 minutos.");
   const cpf = texto(f, "cpf").replace(/\D/g, "");
   const nasc = texto(f, "nascimento");
   const nome = texto(f, "nome").replace(/\s+/g, " ");
@@ -42,8 +45,8 @@ async function criarCadastro(f: FormData): Promise<number> {
   if (!cpfValido(cpf)) throw new Error("CPF inválido.");
   if (!/^(19|20)\d\d-\d\d-\d\d$/.test(nasc)) throw new Error("Data de nascimento inválida.");
   if (idade(nasc) < 18) throw new Error("É preciso ter 18 anos ou mais.");
-  if (nome.length < 5 || !nome.includes(" ")) throw new Error("Informe o nome completo.");
-  if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error("E-mail inválido.");
+  if (nome.length < 5 || nome.length > 100 || !nome.includes(" ")) throw new Error("Informe o nome completo.");
+  if (email.length > 120 || !/^\S+@\S+\.\S+$/.test(email)) throw new Error("E-mail inválido.");
   const cpfHash = hmac(cpf, "cpf");
   if (um("SELECT 1 FROM usuarios WHERE cpf_hash = ?", cpfHash)) {
     falhou(chaveIp);
@@ -53,6 +56,7 @@ async function criarCadastro(f: FormData): Promise<number> {
     "INSERT INTO usuarios (cpf_hash, cpf_cifrado, nasc_hash, nome, email, criado_em) VALUES (?, ?, ?, ?, ?, ?)",
     cpfHash, cifrar(cpf), hmac(nasc, "nasc"), nome, email, Date.now(),
   ).lastInsertRowid);
+  falhou(chaveIp);
   auditar(`participante:${id}`, "cadastro");
   await entrarComo("p", id);
   return id;
@@ -68,6 +72,8 @@ export async function cadastrar(f: FormData) {
 /** Confere o aceite e gera o Pix. */
 async function gerarPedido(usuarioId: number, f: FormData) {
   const reg = conferirAceite(f);
+  const pendente = pixPendente(usuarioId);
+  if (pendente) return `/pagar/${pendente}?${recado("erro", "Você já tem um Pix aguardando pagamento. Pague este ou espere vencer para gerar outro.")}`;
   // Guarda o texto exato que foi aceito.
   rodar("INSERT OR IGNORE INTO regulamento_versoes (hash, texto, criado_em) VALUES (?, ?, ?)", reg.hash, reg.texto, Date.now());
   return `/pagar/${await criarPedido(usuarioId, inteiro(f, "qtd"), reg.hash, await ip())}`;

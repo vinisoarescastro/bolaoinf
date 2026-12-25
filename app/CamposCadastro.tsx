@@ -2,14 +2,14 @@
 export default function CamposCadastro({ aviso = true }: { aviso?: boolean }) {
   return (
     <>
-      <label>Nome completo<input name="nome" required autoComplete="name" /></label>
+      <label>Nome completo<input name="nome" required maxLength={100} autoComplete="name" /></label>
       <label>CPF<input name="cpf" inputMode="numeric" placeholder="000.000.000-00" required /></label>
       <label>Data de nascimento
         <input type="date" name="nascimento" required />
         <span className="ajuda">Ela será sua senha de acesso. Confira antes de continuar.</span>
       </label>
       <label>E-mail
-        <input type="email" name="email" required autoComplete="email" />
+        <input type="email" name="email" required maxLength={120} autoComplete="email" />
         <span className="ajuda">Usado para gerar o Pix.</span>
       </label>
       {aviso && (
