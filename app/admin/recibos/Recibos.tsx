@@ -6,8 +6,8 @@ import { reduzir } from "./reduzir";
 
 export type Pessoa = { id: number; nome: string; cpf: string; recibos: number; fotos: { id: number; pdf: boolean }[] };
 
-/** Cada recibo tem frente e verso. */
-const faltam = (p: Pessoa) => Math.max(p.recibos * 2 - p.fotos.length, 0);
+/** Uma foto da frente e uma do verso, com todos os recibos da pessoa juntos. */
+const faltam = (p: Pessoa) => Math.max(2 - p.fotos.length, 0);
 const semAcento = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 export default function Recibos({ pessoas }: { pessoas: Pessoa[] }) {
@@ -34,7 +34,7 @@ export default function Recibos({ pessoas }: { pessoas: Pessoa[] }) {
 
   function salvo(p: Pessoa, enviadas: number) {
     const completo = enviadas >= faltam(p);
-    // Quem ainda tem recibo faltando continua na tela.
+    // Quem ainda tem foto faltando continua na tela.
     setEscolhida(completo ? null : p.id);
     setAviso(completo ? `Salvo: ${p.nome}.` : `Salvo. Ainda falta(m) ${faltam(p) - enviadas} foto(s) de ${p.nome}.`);
     window.scrollTo({ top: 0 });
@@ -61,7 +61,7 @@ export default function Recibos({ pessoas }: { pessoas: Pessoa[] }) {
         <Captura key={`${atual.id}-${atual.fotos.length}`} pessoa={atual} aoSalvar={(n) => salvo(atual, n)}
           aoPular={pendentes.some((p) => p.id !== atual.id) ? () => pular(atual.id) : undefined} />
       ) : (
-        <p className="painel mensagem ok">Todos os recibos já têm frente e verso.</p>
+        <p className="painel mensagem ok">Todas as pessoas já têm frente e verso.</p>
       )}
 
       <section className="painel pilha">
@@ -144,6 +144,7 @@ function Captura({ pessoa, aoSalvar, aoPular }: { pessoa: Pessoa; aoSalvar: (env
       </div>
 
       <form onSubmit={salvar} className="campos">
+        {pessoa.recibos > 1 && <p className="mensagem alerta">Junte os <strong>{pessoa.recibos} recibos</strong> na mesma foto: todos os versos e depois todas as frentes.</p>}
         <div className="duas-opcoes">
           {LADOS.map((lado, i) => (
             <label key={lado} className="captura">

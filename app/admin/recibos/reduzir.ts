@@ -1,4 +1,4 @@
-const LADO_MAXIMO = 2000;
+const LADO_MAXIMO = 3000; // vários recibos aparecem na mesma foto
 
 /** Reduz a foto no próprio celular, para subir rápido e caber no limite. PDF e imagem que não abrir vão como estão. */
 export async function reduzir(arquivo: File): Promise<File> {
