@@ -2,6 +2,7 @@
 import { unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { bolao, criarPedido, fecharBolao, reabrirBolao, simularPagamento, conciliar, pixPendente } from "@/lib/bolao";
 import { auditar, PASTA_DADOS, rodar, transacao, um } from "@/lib/db";
@@ -286,37 +287,47 @@ export async function enviarComprovante(f: FormData) {
   }, "Foto enviada.");
 }
 
-/** Valida e grava uma imagem ou PDF na pasta de envios. */
-async function guardarArquivo(arquivo: File | null) {
-  const ext = { "image/jpeg": "jpg", "image/png": "png", "application/pdf": "pdf" }[arquivo?.type ?? ""];
-  if (!arquivo || !ext || !arquivo.size || arquivo.size > 6_000_000) throw new Error("Envie JPG, PNG ou PDF de até 6 MB.");
+const extensao = (arquivo: File) => ({ "image/jpeg": "jpg", "image/png": "png", "application/pdf": "pdf" })[arquivo.type];
+const aceito = (arquivo: File) => !!extensao(arquivo) && arquivo.size > 0 && arquivo.size <= 6_000_000;
+
+/** Grava uma imagem ou PDF já validado na pasta de envios. */
+async function guardarArquivo(arquivo: File) {
+  const ext = extensao(arquivo);
   const dados = Buffer.from(await arquivo.arrayBuffer());
   const nome = `${randomBytes(12).toString("hex")}.${ext}`;
   writeFileSync(path.join(PASTA_DADOS, "uploads", nome), dados);
   return { nome, tipo: arquivo.type, sha256: sha256(dados) };
 }
 
-export async function enviarFotoRecibo(f: FormData) {
+/** Não redireciona: a tela de recibos segue para a próxima pessoa sem recarregar. */
+export async function salvarFotosRecibo(f: FormData): Promise<{ erro?: string }> {
   await exigirAdmin();
-  await executar("/admin/grupos", async () => {
+  try {
     if (!f.get("ocultado")) throw new Error("Confirme que os códigos estão cobertos e que a foto é desta pessoa.");
     const usuario = inteiro(f, "usuario");
     if (!um("SELECT 1 FROM cotas c JOIN pedidos p ON p.id = c.pedido_id WHERE p.usuario_id = ? AND c.grupo_id IS NOT NULL", usuario))
       throw new Error("Essa pessoa não tem cota no bolão.");
     const arquivos = f.getAll("fotos") as File[];
     if (!arquivos.length || arquivos.length > 10) throw new Error("Envie de 1 a 10 arquivos por vez.");
+    // Confere todos antes de gravar o primeiro, para não salvar pela metade.
+    if (!arquivos.every(aceito)) throw new Error("Envie JPG, PNG ou PDF de até 6 MB.");
     for (const arquivo of arquivos) {
       const a = await guardarArquivo(arquivo);
       rodar("INSERT INTO fotos_recibo (usuario_id, arquivo, tipo, sha256, enviado_em) VALUES (?, ?, ?, ?, ?)",
         usuario, a.nome, a.tipo, a.sha256, Date.now());
       auditar("admin", "foto_recibo_enviada", { usuario, sha256: a.sha256 });
     }
-  }, "Foto do recibo enviada.");
+  } catch (e) {
+    return { erro: (e as Error).message };
+  } finally {
+    revalidatePath("/admin/recibos");
+  }
+  return {};
 }
 
 export async function apagarFotoRecibo(f: FormData) {
   await exigirAdmin();
-  await executar("/admin/grupos", () => {
+  await executar("/admin/recibos", () => {
     const id = inteiro(f, "id");
     const foto = um<{ arquivo: string; usuario_id: number }>("SELECT * FROM fotos_recibo WHERE id = ?", id);
     if (!foto) throw new Error("Foto não encontrada.");

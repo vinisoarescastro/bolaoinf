@@ -189,7 +189,8 @@ Acesso em `/admin`, com o CPF do administrador e o código do autenticador.
 |---|---|
 | **Painel** | Configuração (título, situação, prazo, limite por pessoa, cota e taxas), datas do regulamento, fechamento e resultado do sorteio |
 | **Pagamentos** | Cobranças, devoluções e pessoas cadastradas |
-| **Jogos** | Registro dos jogos, fotos e entrega dos recibos |
+| **Jogos** | Registro dos jogos, foto dos jogos e entrega dos recibos |
+| **Recibos** | Fotos dos recibos de cada pessoa, uma por vez, direto da câmera do celular |
 | **Contas** | Valores, lista fechada com código de verificação e histórico de operações |
 
 ### Ciclo do bolão

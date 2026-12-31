@@ -2,9 +2,8 @@ import { bolao } from "@/lib/bolao";
 import { todos } from "@/lib/db";
 import { brl, dois, quando } from "@/lib/formato";
 import { premiosDaAposta } from "@/lib/regras";
-import { decifrar } from "@/lib/seguranca";
 import { exigirAdmin } from "@/lib/sessao";
-import { apagarFotoRecibo, enviarFotoRecibo, entregarRecibos, enviarComprovante, salvarJogos } from "../../actions";
+import { entregarRecibos, enviarComprovante, salvarJogos } from "../../actions";
 import Botao from "../../Botao";
 import Recado, { type Busca } from "../../Recado";
 import { Cabecalho } from "../../ui";
@@ -15,13 +14,9 @@ export default async function Grupos({ searchParams }: { searchParams: Busca }) 
   const sorteados = b.sorteados ? (JSON.parse(b.sorteados) as number[]) : null;
   const grupos = todos<{ id: number; numero: number; cotas: number; apostas: number; dezenas: number; numeros: string | null }>(
     "SELECT * FROM grupos ORDER BY numero");
-  const pessoas = todos<{ id: number; nome: string; cpf_cifrado: string; recibos: number }>(
-    `SELECT u.id, u.nome, u.cpf_cifrado, COUNT(c.id) recibos FROM cotas c JOIN pedidos p ON p.id = c.pedido_id
-     JOIN usuarios u ON u.id = p.usuario_id WHERE c.grupo_id IS NOT NULL GROUP BY u.id ORDER BY u.nome`);
-  const cpfCompleto = (cifrado: string) => decifrar(cifrado).replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
   return (
     <>
-      <Cabecalho sobre="Área administrativa" titulo="Jogos" sub="Jogos, fotos e entrega dos recibos." />
+      <Cabecalho sobre="Área administrativa" titulo="Jogos" sub="Jogos, foto dos jogos e entrega dos recibos." />
       <Recado busca={searchParams} />
       {!grupos.length && <p className="painel suave">Os jogos são definidos quando o bolão é fechado.</p>}
       <div className="pilha">
@@ -88,46 +83,6 @@ export default async function Grupos({ searchParams }: { searchParams: Busca }) 
           );
         })}
 
-        {pessoas.length > 0 && (
-          <section className="painel pilha">
-            <div>
-              <h2>Recibos por pessoa</h2>
-              <p className="suave">Escreva o nome e o CPF no verso de cada recibo e envie a foto. Só o dono e você veem.</p>
-            </div>
-            <ul className="lista pessoas">
-              {pessoas.map((u) => {
-                const fotos = todos<{ id: number }>("SELECT id FROM fotos_recibo WHERE usuario_id = ? ORDER BY id", u.id);
-                return (
-                  <li key={u.id}>
-                    <div>
-                      <strong>{u.nome}</strong>
-                      <div className="num">CPF {cpfCompleto(u.cpf_cifrado)}</div>
-                      <div className="suave">{u.recibos} recibo(s), {fotos.length} foto(s)</div>
-                      {fotos.map((f, i) => (
-                        <form action={apagarFotoRecibo} className="linha" key={f.id}>
-                          <input type="hidden" name="id" value={f.id} />
-                          <a href={`/api/recibos/${f.id}`} target="_blank">Foto {i + 1}</a>
-                          <Botao className="secundario pequeno">Apagar</Botao>
-                        </form>
-                      ))}
-                    </div>
-                    <details>
-                      <summary>Enviar foto</summary>
-                      <form action={enviarFotoRecibo} className="campos">
-                        <input type="hidden" name="usuario" value={u.id} />
-                        <label>Frente e verso
-                          <input type="file" name="fotos" accept="image/jpeg,image/png,application/pdf" multiple required />
-                        </label>
-                        <label className="marcar"><input type="checkbox" name="ocultado" required /><span>Cobri os códigos e conferi que o nome é {u.nome}</span></label>
-                        <div><Botao className="secundario" esperando="Enviando...">Enviar</Botao></div>
-                      </form>
-                    </details>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        )}
       </div>
     </>
   );
