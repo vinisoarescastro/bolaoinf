@@ -349,6 +349,7 @@ html:has(.ampliada[open]) { overflow:hidden; }
 .participantes .painel { padding:18px 20px; }
 .linha-nome { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:6px; }
 .participantes dd { user-select:all; }
+.participantes .editar, .participantes .mensagem { margin-top:12px; }
 .participantes dd.quebra { white-space:normal; overflow-wrap:anywhere; text-align:right; min-width:0; }
 
 /* Páginas de conteúdo: regulamento e privacidade */

@@ -35,10 +35,8 @@ async function executar(voltar: string, fn: () => unknown, ok = "Feito.") {
 
 // ---------- participante ----------
 
-/** Valida os dados, cria o cadastro e já conecta a pessoa. */
-async function criarCadastro(f: FormData): Promise<number> {
-  const chaveIp = `cadastro:${await ip()}`;
-  if (bloqueado(chaveIp, 10)) throw new Error("Muitas tentativas. Aguarde 15 minutos.");
+/** Lê e valida os dados pessoais de um formulário de cadastro. */
+function lerCadastro(f: FormData) {
   const cpf = texto(f, "cpf").replace(/\D/g, "");
   const nasc = texto(f, "nascimento");
   const nome = texto(f, "nome").replace(/\s+/g, " ");
@@ -48,7 +46,14 @@ async function criarCadastro(f: FormData): Promise<number> {
   if (idade(nasc) < 18) throw new Error("É preciso ter 18 anos ou mais.");
   if (nome.length < 5 || nome.length > 100 || !nome.includes(" ")) throw new Error("Informe o nome completo.");
   if (email.length > 120 || !/^\S+@\S+\.\S+$/.test(email)) throw new Error("E-mail inválido.");
-  const cpfHash = hmac(cpf, "cpf");
+  return { cpf, nasc, nome, email, cpfHash: hmac(cpf, "cpf") };
+}
+
+/** Valida os dados, cria o cadastro e já conecta a pessoa. */
+async function criarCadastro(f: FormData): Promise<number> {
+  const chaveIp = `cadastro:${await ip()}`;
+  if (bloqueado(chaveIp, 10)) throw new Error("Muitas tentativas. Aguarde 15 minutos.");
+  const { cpf, nasc, nome, email, cpfHash } = lerCadastro(f);
   if (um("SELECT 1 FROM usuarios WHERE cpf_hash = ?", cpfHash)) {
     falhou(chaveIp);
     throw new Error("Este CPF já tem cadastro. Use “Entrar”. Se não foi você, fale com o organizador.");
@@ -259,6 +264,32 @@ export async function excluirCadastro(f: FormData) {
       auditar("admin", "cadastro_excluido", { id });
     });
   }, "Cadastro excluído.");
+}
+
+/** Correção de cadastro pelo organizador. A auditoria guarda só quais campos mudaram, não os valores. */
+export async function alterarCadastro(f: FormData): Promise<{ erro?: string }> {
+  await exigirAdmin();
+  try {
+    const id = inteiro(f, "id");
+    const antes = um<{ cpf_hash: string; nasc_hash: string; nome: string; email: string }>("SELECT * FROM usuarios WHERE id = ?", id);
+    if (!antes) throw new Error("Cadastro não encontrado.");
+    const { cpf, nasc, nome, email, cpfHash } = lerCadastro(f);
+    if (um("SELECT 1 FROM usuarios WHERE cpf_hash = ? AND id <> ?", cpfHash, id)) throw new Error("Este CPF já está em outro cadastro.");
+    const nascHash = hmac(nasc, "nasc");
+    const campos = [cpfHash !== antes.cpf_hash && "cpf", nascHash !== antes.nasc_hash && "nascimento",
+      nome !== antes.nome && "nome", email !== antes.email && "email"].filter(Boolean);
+    transacao(() => {
+      rodar("UPDATE usuarios SET cpf_hash = ?, cpf_cifrado = ?, nasc_hash = ?, nome = ?, email = ? WHERE id = ?",
+        cpfHash, cifrar(cpf), nascHash, nome, email, id);
+      // Quem errou várias vezes antes da correção não precisa esperar para entrar.
+      rodar("DELETE FROM tentativas WHERE chave IN (?, ?)", `login:${antes.cpf_hash}`, `login:${cpfHash}`);
+      if (campos.length) auditar("admin", "cadastro_alterado", { id, campos });
+    });
+  } catch (e) {
+    return { erro: (e as Error).message };
+  }
+  revalidatePath("/admin/participantes");
+  return {};
 }
 
 export async function salvarJogos(f: FormData) {
