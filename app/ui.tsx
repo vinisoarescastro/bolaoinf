@@ -58,7 +58,7 @@ export function Jogos({ apostas, sorteados }: { apostas: number[][]; sorteados?:
             <span className="dezenas">
               {a.map((n) => <span key={n} className={sorteados?.includes(n) ? "acerto" : undefined}>{dois(n)}</span>)}
             </span>
-            {acertos !== null && <span className="suave">{acertos} acerto(s)</span>}
+            {acertos !== null && <span className="etiqueta">{acertos} {acertos === 1 ? "acerto" : "acertos"}</span>}
           </li>
         );
       })}

@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { aceitaPagamento, bolao, disponiveis, type Pedido } from "@/lib/bolao";
 import { todos } from "@/lib/db";
-import { brl, quando } from "@/lib/formato";
+import { brl, dois, quando } from "@/lib/formato";
 import { exibir, lerInfo } from "@/lib/info";
 import { exigirUsuario } from "@/lib/sessao";
 import { confirmarRecibo, desconectar } from "../actions";
 import Botao from "../Botao";
 import Recado, { type Busca } from "../Recado";
 import { Jogos, Situacao } from "../ui";
+import Compartilhar from "./Compartilhar";
 import Galeria from "./Galeria";
 
 type Cota = {
@@ -52,6 +53,9 @@ export default async function Conta({ searchParams }: { searchParams: Busca }) {
     : "Recibos recebidos. Agora é aguardar o sorteio.";
   const podeComprar = aceitaPagamento(b) && livres > 0;
 
+  const resumoJogos = jogos.length ? `${jogos.length} ${jogos.length === 1 ? "jogo" : "jogos"} de ${jogos[0].length} números` : "";
+  const textoJogos = [`${b.titulo}: ${resumoJogos}`, ...jogos.map((a, i) => `Jogo ${i + 1}: ${a.map(dois).join(" ")}`)].join("\n");
+
   return (
     <div className="conta pilha">
       <Recado busca={searchParams} />
@@ -76,8 +80,18 @@ export default async function Conta({ searchParams }: { searchParams: Busca }) {
 
       {(jogos.length > 0 || comprovantes.length > 0) && (
         <section className="painel pilha">
-          <h2>Jogos do bolão</h2>
+          <div>
+            <h2>Jogos do bolão</h2>
+            {resumoJogos && <p className="suave">{resumoJogos}</p>}
+          </div>
+          {sorteados && jogos.length > 0 && (
+            <div className="sorteio">
+              <p>Números sorteados</p>
+              <div className="dezenas">{sorteados.map((n) => <span key={n} className="acerto">{dois(n)}</span>)}</div>
+            </div>
+          )}
           {jogos.length > 0 && <Jogos apostas={jogos} sorteados={sorteados} />}
+          {jogos.length > 0 && <Compartilhar texto={textoJogos} />}
           {comprovantes.length > 0 && <Galeria fotos={comprovantes} />}
         </section>
       )}

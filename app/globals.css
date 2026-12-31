@@ -310,6 +310,16 @@ details.painel { padding-top:12px; padding-bottom:12px; }
 details.painel > summary { justify-content:space-between; font-size:16px; font-weight:600; min-height:44px; }
 details.painel[open] { padding-bottom:24px; }
 .verificacao { margin-top:16px; }
+/* Cada jogo em um quadro, com as dezenas grandes, cinco por linha */
+.conta .jogos { gap:12px; }
+.conta .jogo { display:grid; grid-template-columns:1fr auto; gap:12px; padding:14px; border:1px solid var(--line); border-radius:18px; }
+.conta .jogo > .rotulo { font-size:13px; font-weight:600; color:var(--ink); align-self:center; }
+.conta .jogo .dezenas { grid-column:1 / -1; grid-row:2; display:grid; grid-template-columns:repeat(5,44px); justify-content:center; gap:8px; }
+.conta .dezenas span { width:44px; height:44px; font-size:16px; }
+.sorteio { display:grid; gap:8px; justify-items:center; }
+.sorteio p { font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.14em; color:var(--muted); }
+.sorteio .dezenas { justify-content:center; gap:4px; }
+.conta .sorteio .dezenas span { width:40px; height:40px; }
 .sair { justify-self:center; }
 .miniaturas { display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:10px; list-style:none; padding:0; }
 .miniatura, button.miniatura { display:grid; gap:6px; justify-items:center; width:100%; height:auto; padding:6px; border:1px solid var(--line-strong); border-radius:16px; background:var(--surface); color:var(--muted); font:500 12px/1.3 'Geist Variable', system-ui, sans-serif; white-space:normal; text-decoration:none; }
