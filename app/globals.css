@@ -306,9 +306,6 @@ button.pessoa { width:100%; justify-content:space-between; gap:12px; height:auto
 
 /* Minhas cotas */
 .conta { max-width:480px; width:100%; margin:0 auto; }
-details.painel { padding-top:12px; padding-bottom:12px; }
-details.painel > summary { justify-content:space-between; font-size:16px; font-weight:600; min-height:44px; }
-details.painel[open] { padding-bottom:24px; }
 .verificacao { margin-top:16px; }
 /* Cada jogo em um quadro, com as dezenas grandes, cinco por linha */
 .conta .jogos { gap:12px; }
@@ -336,6 +333,14 @@ button.miniatura:hover:not(:disabled) { background:var(--surface-2); }
 .ampliada-area img { display:block; width:100%; height:100%; object-fit:contain; cursor:zoom-in; }
 .ampliada-area.zoom img { flex:none; width:250%; height:auto; margin:auto 0; cursor:zoom-out; }
 html:has(.ampliada[open]) { overflow:hidden; }
+
+.conta .resumo h1 { margin:0; }
+.centro { text-align:center; }
+.ver-cotas { border-width:2px; border-color:var(--ink); }
+.alternar { position:sticky; top:8px; z-index:5; display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:4px; padding:4px; background:var(--surface-2); border:1px solid var(--line); border-radius:999px; }
+.alternar button { height:44px; padding:0 6px; background:transparent; color:var(--muted); box-shadow:none; font-size:14px; }
+.alternar button:hover:not(:disabled) { background:var(--surface-3); }
+.alternar button[aria-selected="true"], .alternar button[aria-selected="true"]:hover:not(:disabled) { background:var(--ink); color:var(--bg); }
 
 /* Páginas de conteúdo: regulamento e privacidade */
 .texto { padding-top:8px; }

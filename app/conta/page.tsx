@@ -8,6 +8,7 @@ import { confirmarRecibo, desconectar } from "../actions";
 import Botao from "../Botao";
 import Recado, { type Busca } from "../Recado";
 import { Jogos, Situacao } from "../ui";
+import AbasConta, { type Aba } from "./AbasConta";
 import Compartilhar from "./Compartilhar";
 import Galeria from "./Galeria";
 
@@ -43,71 +44,46 @@ export default async function Conta({ searchParams }: { searchParams: Busca }) {
     "SELECT id, tipo FROM comprovantes WHERE grupo_id = ? ORDER BY id", g.grupo_id))
     .map((f, i) => ({ url: `/api/comprovantes/${f.id}`, pdf: f.tipo === "application/pdf", nome: `Jogos, foto ${i + 1}` }));
   const retirada = [exibir(info, "RECIBOS_PERIODO"), exibir(info, "RECIBOS_LOCAL")].filter(Boolean).join(", ");
+  const melhor = sorteados && jogos.length ? Math.max(...jogos.map((a) => a.filter((n) => sorteados.includes(n)).length)) : null;
   const situacao = !confirmadas
     ? "Você ainda não tem cotas confirmadas."
     : b.status !== "fechado" ? "Os jogos aparecem aqui depois do fechamento."
     : !nosGrupos.length ? "O bolão não foi formado. O valor será devolvido."
-    : aConfirmar ? `Confirme abaixo o recebimento de ${aConfirmar} recibo(s).`
-    : aRetirar && fotos.length ? `Confira seu nome e CPF na foto do recibo. Se houver prêmio, o original é entregue ${retirada}.`
-    : aRetirar ? "Seu recibo fica guardado com o organizador. A foto com seu nome aparece aqui."
-    : "Recibos recebidos. Agora é aguardar o sorteio.";
+    : aConfirmar ? `Confirme o recebimento de ${aConfirmar} recibo(s) na aba Recibos.`
+    : melhor !== null ? `Resultado publicado. Melhor jogo: ${melhor} ${melhor === 1 ? "acerto" : "acertos"}.`
+    : fotos.length ? "Confira seu nome e CPF na aba Recibos."
+    : "Você está no bolão. Agora é aguardar o sorteio.";
   const podeComprar = aceitaPagamento(b) && livres > 0;
 
   const resumoJogos = jogos.length ? `${jogos.length} ${jogos.length === 1 ? "jogo" : "jogos"} de ${jogos[0].length} números` : "";
   const textoJogos = [`${b.titulo}: ${resumoJogos}`, ...jogos.map((a, i) => `Jogo ${i + 1}: ${a.map(dois).join(" ")}`)].join("\n");
 
-  return (
-    <div className="conta pilha">
-      <Recado busca={searchParams} />
-      {pendente && (
-        <div className="mensagem alerta passo">
-          <span>Pix de <strong>{brl(pendente.total)}</strong> aguardando pagamento.</span>
-          <Link className="botao" href={`/pagar/${pendente.codigo}`}>Pagar agora</Link>
+  const abas: Aba[] = [];
+  if (jogos.length || comprovantes.length) abas.push({ id: "jogos", nome: "Jogos", conteudo: (
+    <section className="painel pilha">
+      {resumoJogos && <p className="suave centro">{resumoJogos}</p>}
+      {sorteados && jogos.length > 0 && (
+        <div className="sorteio">
+          <p>Números sorteados</p>
+          <div className="dezenas">{sorteados.map((n) => <span key={n} className="acerto">{dois(n)}</span>)}</div>
         </div>
       )}
-
-      <section className="painel pilha resumo">
-        <div>
-          <p className="suave">Olá, {u.nome.split(" ")[0]}</p>
-          <h1>{confirmadas} {confirmadas === 1 ? "cota" : "cotas"}</h1>
-          <p className="suave">{situacao}</p>
-        </div>
-        {podeComprar && <Link className="botao grande bloco" href="/comprar">{confirmadas ? "Comprar mais cotas" : "Comprar cotas"}</Link>}
-        {!aceitaPagamento(b) && !confirmadas && (
-          <p className="suave">{b.status === "rascunho" ? "As participações ainda não abriram." : "Participações encerradas."}</p>
-        )}
-      </section>
-
-      {(jogos.length > 0 || comprovantes.length > 0) && (
-        <section className="painel pilha">
-          <div>
-            <h2>Jogos do bolão</h2>
-            {resumoJogos && <p className="suave">{resumoJogos}</p>}
-          </div>
-          {sorteados && jogos.length > 0 && (
-            <div className="sorteio">
-              <p>Números sorteados</p>
-              <div className="dezenas">{sorteados.map((n) => <span key={n} className="acerto">{dois(n)}</span>)}</div>
-            </div>
-          )}
-          {jogos.length > 0 && <Jogos apostas={jogos} sorteados={sorteados} />}
-          {jogos.length > 0 && <Compartilhar texto={textoJogos} />}
-          {comprovantes.length > 0 && <Galeria fotos={comprovantes} />}
-        </section>
-      )}
-
-      {fotos.length > 0 && (
-        <section className="painel pilha">
-          <div>
-            <h2>Seus recibos</h2>
-            <p className="suave">Toque na foto para ampliar e confira seu nome e CPF.</p>
-          </div>
+      {jogos.length > 0 && <Jogos apostas={jogos} sorteados={sorteados} />}
+      {jogos.length > 0 && <Compartilhar texto={textoJogos} />}
+      {comprovantes.length > 0 && <Galeria fotos={comprovantes} />}
+    </section>
+  ) });
+  if (fotos.length || nosGrupos.length) abas.push({ id: "recibos", nome: "Recibos", conteudo: (
+    <section className="painel pilha">
+      {fotos.length > 0 ? (
+        <>
+          <p className="suave centro">Toque na foto para ampliar e confira seu nome e CPF.</p>
           <Galeria fotos={fotos} />
-        </section>
-      )}
-
+        </>
+      ) : <p className="suave centro">A foto do seu recibo vai aparecer aqui.</p>}
+      {aRetirar > 0 && <p className="suave centro">O original fica guardado. Se houver prêmio, é entregue {retirada}.</p>}
       {nosGrupos.length > 0 && (
-        <details className="painel" open={aConfirmar > 0}>
+        <details open={aConfirmar > 0}>
           <summary>Situação dos recibos ({nosGrupos.length})</summary>
           <ul className="lista">
             {[...nosGrupos].sort((x, y) => Number(precisaConfirmar(y)) - Number(precisaConfirmar(x))).map((c) => (
@@ -128,35 +104,57 @@ export default async function Conta({ searchParams }: { searchParams: Busca }) {
           )}
         </details>
       )}
+    </section>
+  ) });
+  if (pedidos.length) abas.push({ id: "pagamentos", nome: "Pagamentos", conteudo: (
+    <section className="painel pilha">
+      <ul className="lista">
+      {pedidos.map((p) => (
+        <li key={p.id}>
+          <div>
+            <strong className="num">{brl(p.total)}</strong> <span className="suave">{p.qtd} cota(s)</span>
+            <div className="suave">{quando(p.pago_em ?? p.criado_em)}</div>
+            <code>{p.codigo}</code>
+          </div>
+          {p.status === "pendente"
+            ? <Link className="botao" href={`/pagar/${p.codigo}`}>Pagar</Link>
+            : <Situacao valor={p.status} />}
+        </li>
+      ))}
+      {estornos.map((e, i) => (
+        <li key={`e${i}`}>
+          <div>Devolução de <strong className="num">{brl(e.valor)}</strong>
+            <div className="suave">{e.motivo}{e.feito_em ? `, feita em ${quando(e.feito_em)}` : ""}</div>
+          </div>
+          <span className={`etiqueta ${e.feito_em ? "ok" : "alerta"}`}>{e.feito_em ? "Feita" : "Pendente"}</span>
+        </li>
+      ))}
+      </ul>
+      <p className="ajuda">Esta tela não substitui o recibo de cota da Caixa.</p>
+    </section>
+  ) });
 
-      {pedidos.length > 0 && (
-        <details className="painel">
-          <summary>Pagamentos ({pedidos.length})</summary>
-          <ul className="lista">
-          {pedidos.map((p) => (
-            <li key={p.id}>
-              <div>
-                <strong className="num">{brl(p.total)}</strong> <span className="suave">{p.qtd} cota(s)</span>
-                <div className="suave">{quando(p.pago_em ?? p.criado_em)}</div>
-                <code>{p.codigo}</code>
-              </div>
-              {p.status === "pendente"
-                ? <Link className="botao" href={`/pagar/${p.codigo}`}>Pagar</Link>
-                : <Situacao valor={p.status} />}
-            </li>
-          ))}
-          {estornos.map((e, i) => (
-            <li key={`e${i}`}>
-              <div>Devolução de <strong className="num">{brl(e.valor)}</strong>
-                <div className="suave">{e.motivo}{e.feito_em ? `, feita em ${quando(e.feito_em)}` : ""}</div>
-              </div>
-              <span className={`etiqueta ${e.feito_em ? "ok" : "alerta"}`}>{e.feito_em ? "Feita" : "Pendente"}</span>
-            </li>
-          ))}
-          </ul>
-          <p className="ajuda">Esta tela não substitui o recibo de cota da Caixa.</p>
-        </details>
+  return (
+    <div className="conta pilha">
+      <Recado busca={searchParams} />
+      {pendente && (
+        <div className="mensagem alerta passo">
+          <span>Pix de <strong>{brl(pendente.total)}</strong> aguardando pagamento.</span>
+          <Link className="botao" href={`/pagar/${pendente.codigo}`}>Pagar agora</Link>
+        </div>
       )}
+
+      <header className="resumo">
+        <p className="suave">Olá, {u.nome.split(" ")[0]}</p>
+        <h1>{confirmadas} {confirmadas === 1 ? "cota" : "cotas"}</h1>
+        <p className="suave">{situacao}</p>
+      </header>
+      {podeComprar && <Link className="botao grande bloco" href="/comprar">{confirmadas ? "Comprar mais cotas" : "Comprar cotas"}</Link>}
+      {!aceitaPagamento(b) && !confirmadas && (
+        <p className="suave centro">{b.status === "rascunho" ? "As participações ainda não abriram." : "Participações encerradas."}</p>
+      )}
+
+      <AbasConta abas={abas} inicial={aConfirmar > 0 ? "recibos" : undefined} />
 
       <form action={desconectar} className="sair"><Botao className="secundario pequeno">Sair</Botao></form>
     </div>

@@ -26,7 +26,10 @@ export default async function Entrar({ searchParams }: { searchParams: Busca }) 
       ) : (
         <>
           <form className="painel campos" action={entrar}>
-            <h1>Minhas cotas</h1>
+            <div>
+              <h1>Minhas cotas</h1>
+              <p className="suave">Entre com o CPF e a data de nascimento que você usou na compra.</p>
+            </div>
             <label>CPF<input name="cpf" inputMode="numeric" placeholder="000.000.000-00" required /></label>
             <label>Data de nascimento<input type="date" name="nascimento" required /></label>
             <Botao className="bloco" esperando="Entrando...">Entrar</Botao>

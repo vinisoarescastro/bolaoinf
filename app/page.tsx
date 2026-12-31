@@ -34,10 +34,12 @@ export default function Inicio() {
         </div>
         {premio && <p className="premio"><span>Prêmio estimado</span>{premio}</p>}
         {vezes > 0 && <p className="chances">No bolão, até <strong>{vezes}x mais chances</strong> que numa aposta simples.</p>}
+        {!(aberto && livres > 0) && <Link href="/conta" className="botao cta contorno bloco">Ver minhas cotas</Link>}
         {aberto && livres > 0 ? (
           <div className="chamada">
             <Link href="/comprar" className="botao cta contorno bloco">Quero minha cota · {brl(precosDe(b).total)}</Link>
             <p className="ajuda">Pagamento por Pix · Recibo da lotérica no seu nome</p>
+            <Link href="/conta" className="botao secundario grande bloco ver-cotas">Ver minhas cotas</Link>
           </div>
         ) : aberto ? (
           <p className="mensagem alerta">Todas as cotas estão reservadas.</p>
