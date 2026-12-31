@@ -10,7 +10,7 @@ import { COTA_MINIMA, lerApostas, MAX_COTAS } from "@/lib/regras";
 import { regulamento } from "@/lib/regulamento";
 import { CAMPOS, lerInfo, salvarCampo } from "@/lib/info";
 import { modoTeste } from "@/lib/mercadopago";
-import { cifrar, cpfValido, hmac, idade, iguais, sha256, totpValido } from "@/lib/seguranca";
+import { cifrar, cpfValido, hmac, idade, iguais, senhaCorreta, sha256, totpValido } from "@/lib/seguranca";
 import { bloqueado, entrarComo, exigirAdmin, exigirUsuario, falhou, ip, sair } from "@/lib/sessao";
 
 const texto = (f: FormData, n: string) => String(f.get(n) ?? "").trim();
@@ -152,17 +152,20 @@ export async function entrarAdmin(f: FormData) {
     const chave = `admin:${await ip()}`;
     if (bloqueado(chave, 5)) throw new Error("Muitas tentativas. Aguarde 15 minutos.");
     const cpf = process.env.ADMIN_CPF ?? "";
+    const senha = process.env.ADMIN_SENHA_HASH ?? "";
     const otp = process.env.ADMIN_TOTP ?? "";
-    if (cpf.length !== 11 || !otp) throw new Error("Administrador não configurado no servidor.");
+    if (cpf.length !== 11 || !(senha || otp)) throw new Error("Administrador não configurado no servidor.");
     const cpfCerto = iguais(texto(f, "cpf").replace(/\D/g, ""), cpf);
-    // O CPF não é segredo: este limite, somado entre todos os endereços, impede adivinhar o código por força bruta.
+    // O CPF não é segredo: este limite, somado entre todos os endereços, impede adivinhar o segredo por força bruta.
     if (cpfCerto && bloqueado("admin", 10)) throw new Error("Muitas tentativas. Aguarde 15 minutos.");
-    if (!cpfCerto || !totpValido(otp, texto(f, "codigo"))) {
+    // Com senha configurada, o autenticador deixa de valer.
+    const confere = senha ? senhaCorreta(String(f.get("senha") ?? ""), senha) : totpValido(otp, texto(f, "codigo"));
+    if (!cpfCerto || !confere) {
       falhou(chave);
       if (cpfCerto) falhou("admin");
-      throw new Error("CPF ou código incorretos.");
+      throw new Error(senha ? "CPF ou senha incorretos." : "CPF ou código incorretos.");
     }
-    await entrarComo("a", 1);
+    await entrarComo("a", 1, f.get("conectado") ? 30 * 86400 : undefined);
     auditar("admin", "login");
     return "/admin";
   });

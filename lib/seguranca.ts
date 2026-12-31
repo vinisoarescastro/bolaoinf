@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 
 function segredo(): string {
   const s = process.env.APP_SEGREDO;
@@ -14,6 +14,12 @@ export function iguais(a: string, b: string): boolean {
   const y = createHash("sha256").update(b).digest();
   return timingSafeEqual(x, y);
 }
+
+/** Senha do administrador: só o resultado do scrypt vai para o .env. */
+export function criarHashSenha(senha: string, sal = randomBytes(16).toString("hex")): string {
+  return `${sal}:${scryptSync(senha, sal, 32).toString("hex")}`;
+}
+export const senhaCorreta = (senha: string, guardado: string) => iguais(criarHashSenha(senha, guardado.split(":")[0]), guardado);
 
 const chave = () => createHash("sha256").update(`cifra:${segredo()}`).digest();
 
@@ -31,14 +37,16 @@ export function decifrar(valor: string): string {
   return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString("utf8");
 }
 
+const contextoSessao = (tipo: "p" | "a") => (tipo === "a" ? `sessao:${process.env.ADMIN_SENHA_HASH ?? ""}` : "sessao");
+
 export function assinarSessao(tipo: "p" | "a", id: number, duracaoS: number): string {
   const corpo = `${tipo}.${id}.${Math.floor(Date.now() / 1000) + duracaoS}`;
-  return `${corpo}.${hmac(corpo, "sessao")}`;
+  return `${corpo}.${hmac(corpo, contextoSessao(tipo))}`;
 }
 
 export function lerSessao(token: string | undefined, tipo: "p" | "a"): number | null {
   const [t, id, exp, ass] = (token ?? "").split(".");
-  if (t !== tipo || !ass || !iguais(ass, hmac(`${t}.${id}.${exp}`, "sessao"))) return null;
+  if (t !== tipo || !ass || !iguais(ass, hmac(`${t}.${id}.${exp}`, contextoSessao(tipo)))) return null;
   return Number(exp) > Date.now() / 1000 ? Number(id) : null;
 }
 

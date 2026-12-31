@@ -8,8 +8,7 @@ const opcoes = (maxAge: number) => ({
   secure: (process.env.URL_SITE ?? "").startsWith("https://"),
 });
 
-export async function entrarComo(tipo: "p" | "a", id: number) {
-  const duracao = tipo === "p" ? 7 * 86400 : 2 * 3600;
+export async function entrarComo(tipo: "p" | "a", id: number, duracao = tipo === "p" ? 7 * 86400 : 2 * 3600) {
   (await cookies()).set(tipo === "p" ? "sessao" : "admin", assinarSessao(tipo, id, duracao), opcoes(duracao));
 }
 export async function sair() {

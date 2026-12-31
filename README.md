@@ -70,6 +70,7 @@ Com `MODO_TESTE=1`, nenhum Pix é cobrado e a tela de pagamento ganha o botão *
 | `APP_SEGREDO` | Cifra os CPFs e assina as sessões. **Não troque e não perca** |
 | `ADMIN_CPF` | CPF do administrador, só números |
 | `ADMIN_TOTP` | Chave do aplicativo autenticador |
+| `ADMIN_SENHA_HASH` | Opcional. Se preenchida, o administrador entra com senha e o autenticador deixa de valer |
 | `MP_ACCESS_TOKEN` | Access Token de produção do Mercado Pago |
 | `MP_WEBHOOK_SECRET` | Assinatura secreta do webhook |
 | `MODO_TESTE` | `1` sem cobrança real; `0` em produção |
@@ -183,7 +184,15 @@ Com token de teste, o Pix é gerado mas não pode ser pago. Para validar a confi
 
 ## Usando o painel
 
-Acesso em `/admin`, com o CPF do administrador e o código do autenticador.
+Acesso em `/admin`, com o CPF do administrador e o código do autenticador ou, se configurada, a senha. **Continuar conectado** mantém o acesso por 30 dias no aparelho; o botão **Sair** do Painel encerra.
+
+Para usar ou trocar a senha, na VPS:
+
+```
+docker compose run --rm --no-deps bolao-inf node scripts/senha.mjs
+```
+
+Coloque no `.env` a linha que o comando imprimir e rode `docker compose up -d`. Trocar a senha desconecta quem estava conectado. Fora do `compose.vps.yaml`, use `app` no lugar de `bolao-inf`.
 
 | Aba | O que se faz |
 |---|---|
