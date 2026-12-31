@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const PARTICIPANTE = [["/conta", "Minhas cotas"], ["/regulamento", "Regulamento"]];
-const ADMIN = [["/admin", "Painel"], ["/admin/pagamentos", "Pagamentos"], ["/admin/grupos", "Jogos"], ["/admin/recibos", "Recibos"], ["/admin/contas", "Contas"]];
+const ADMIN = [["/admin", "Painel"], ["/admin/pagamentos", "Pagamentos"], ["/admin/grupos", "Jogos"], ["/admin/recibos", "Recibos"], ["/admin/participantes", "Participantes"], ["/admin/contas", "Contas"]];
 
 /** Navegação em pílula; rola na horizontal em telas estreitas. */
 export default function Abas({ admin }: { admin?: boolean }) {

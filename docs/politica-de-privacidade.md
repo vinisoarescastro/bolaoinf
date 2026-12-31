@@ -1,6 +1,6 @@
 # Política de privacidade
 
-Última atualização: 25/12/2026.
+Última atualização: 31/12/2026.
 
 ## 1. Responsável pelos dados
 
@@ -12,7 +12,7 @@ Vinicius Soares Castro, telefone (62)99950-4750. É quem decide como os dados s�
 |---|---|---|
 | Nome completo | Identificar a participação e entregar o recibo | No banco de dados do site |
 | CPF | Impedir cadastro duplicado, permitir o acesso e gerar o Pix | Cifrado |
-| Data de nascimento | Conferir a idade e permitir o acesso | Somente uma impressão digital (hash), que não mostra a data |
+| Data de nascimento | Conferir a idade e permitir o acesso | Como código derivado, que só o servidor consegue converter de volta. A administração pode consultá-la |
 | Foto do recibo de cota, com nome e CPF | Mostrar a você o recibo que está guardado | Arquivo visível somente para você e para a administração |
 | E-mail | Gerar o Pix | No banco de dados do site |
 | Pagamentos e cotas | Confirmar a participação e prestar contas | No banco de dados do site |
@@ -44,4 +44,4 @@ Você pode pedir confirmação do tratamento, acesso, correção, portabilidade,
 
 ## 8. Segurança
 
-O acesso ao site é protegido por conexão segura, o CPF é cifrado e a administração exige senha e código temporário. Nenhum sistema é infalível. Como o acesso usa CPF e data de nascimento, quem conhecer os dois consegue entrar na sua área. Se desconfiar de uso indevido, avise o responsável.
+O acesso ao site é protegido por conexão segura, o CPF é cifrado e a administração exige senha. Nenhum sistema é infalível. Como o acesso usa CPF e data de nascimento, quem conhecer os dois consegue entrar na sua área. Se desconfiar de uso indevido, avise o responsável.

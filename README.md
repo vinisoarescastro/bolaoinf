@@ -200,6 +200,7 @@ Coloque no `.env` a linha que o comando imprimir e rode `docker compose up -d`. 
 | **Pagamentos** | Cobranças, devoluções e pessoas cadastradas |
 | **Jogos** | Registro dos jogos, foto dos jogos e entrega dos recibos |
 | **Recibos** | Fotos dos recibos de cada pessoa, uma por vez, direto da câmera do celular |
+| **Participantes** | Todos os cadastros, com nome, CPF, data de nascimento, e-mail e cotas |
 | **Contas** | Valores, lista fechada com código de verificação e histórico de operações |
 
 ### Ciclo do bolão
